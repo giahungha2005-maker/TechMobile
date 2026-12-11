@@ -9,7 +9,7 @@
 
 | Vai trò | Tên đăng nhập | Mật khẩu |
 |---|---|---|
-| Quản trị viên | `admin` | Mật khẩu riêng đã cấu hình trên Render |
+| Quản trị viên | `admin` | `12345678` |
 | Khách hàng | `hung1` | `12345678` |
 
 ## Có thể trải nghiệm

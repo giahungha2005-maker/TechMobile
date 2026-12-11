@@ -37,8 +37,14 @@ test('demo database keeps catalog and available stock while replacing personal a
   invariant(demo)
 })
 
-test('demo database requires a separately configured strong admin password', () => {
-  assert.throws(() => prepareDemoDatabase(seed(), '12345678'), /ít nhất 12 ký tự/)
+test('demo database requires an admin password of at least eight characters', () => {
+  assert.throws(() => prepareDemoDatabase(seed(), '1234567'), /ít nhất 8 ký tự/)
+  assert.doesNotThrow(() => prepareDemoDatabase(seed(), '12345678'))
+})
+
+test('demo database defaults to the requested eight-character admin password', () => {
+  const demo = prepareDemoDatabase(seed(), '12345678')
+  assert.equal(demo.users.find(user => user.role === 'admin').password, '12345678')
 })
 
 test('API supports browser preflight and configured CORS origin', async t => {

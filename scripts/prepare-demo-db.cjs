@@ -8,9 +8,9 @@ const variantFields = ['id', 'color', 'storage', 'price', 'oldPrice', 'image', '
 const demoSoldOutVariants = [{ product: 'iPhone 17 Pro Max', color: 'Xanh đậm', storage: '2TB' }]
 const pick = (value, fields) => Object.fromEntries(fields.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]))
 
-function prepareDemoDatabase(source, adminPassword = process.env.DEMO_ADMIN_PASSWORD) {
-  if (typeof adminPassword !== 'string' || adminPassword.length < 12) {
-    throw new Error('DEMO_ADMIN_PASSWORD cần được đặt và có ít nhất 12 ký tự')
+function prepareDemoDatabase(source, adminPassword = process.env.DEMO_ADMIN_PASSWORD || '12345678') {
+  if (typeof adminPassword !== 'string' || adminPassword.length < 8) {
+    throw new Error('DEMO_ADMIN_PASSWORD cần được đặt và có ít nhất 8 ký tự')
   }
   const { db: migrated } = migrate(source)
   const timestamp = now(), usedImeis = new Set()
@@ -31,7 +31,7 @@ function prepareDemoDatabase(source, adminPassword = process.env.DEMO_ADMIN_PASS
   }))
   const db = {
     users: [
-      { id: '9999999999991', fullName: 'Admin', username: 'admin', email: 'admin@demo.invalid', phone: '0000000000', address: 'Demo', password: '12345678', role: 'admin', status: 'active', createdAt: timestamp },
+      { id: '9999999999991', fullName: 'Admin', username: 'admin', email: 'admin@demo.invalid', phone: '0000000000', address: 'Demo', password: adminPassword, role: 'admin', status: 'active', createdAt: timestamp },
       { id: '9999999999992', fullName: 'Gia Hưng', username: 'hung1', email: 'customer@demo.invalid', phone: '0000000000', address: 'Demo', password: '12345678', role: 'customer', status: 'active', createdAt: timestamp }
     ],
     categories: (migrated.categories || []).map(category => pick(category, ['id', 'name', 'description'])),
