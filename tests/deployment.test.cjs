@@ -16,11 +16,15 @@ function seed() {
     coupons: [{ id: 'coupon', code: 'PRIVATE' }]
   }).db
 }
+const demoAdminPassword = 'fixture-admin-password-2026'
 
 test('demo database keeps catalog and available stock while replacing personal and operational data', () => {
-  const source = seed(), demo = prepareDemoDatabase(source)
+  const source = seed(), demo = prepareDemoDatabase(source, demoAdminPassword)
   assert.equal(source.users[0].email, 'private@example.test')
-  assert.deepEqual(demo.users.map(user => user.username), ['admin', 'demo'])
+  assert.deepEqual(demo.users.map(user => user.username), ['admin', 'hung1'])
+  assert.equal(demo.users[0].fullName, 'Admin')
+  assert.equal(demo.users[0].password, demoAdminPassword)
+  assert.equal(demo.users[1].password, '12345678')
   assert.deepEqual(demo.orders, [])
   assert.deepEqual(demo.reviews, [])
   assert.deepEqual(demo.categories.map(category => category.name), ['Phones'])
@@ -31,6 +35,10 @@ test('demo database keeps catalog and available stock while replacing personal a
   assert.ok(demo.devices.every(device => !Object.hasOwn(device, 'purchaseCost')))
   assert.ok(demo.users.every(user => user.email.endsWith('.invalid')))
   invariant(demo)
+})
+
+test('demo database requires a separately configured strong admin password', () => {
+  assert.throws(() => prepareDemoDatabase(seed(), '12345678'), /ít nhất 12 ký tự/)
 })
 
 test('API supports browser preflight and configured CORS origin', async t => {

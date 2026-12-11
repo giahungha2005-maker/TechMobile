@@ -5,12 +5,19 @@ const { demoImei, id, invariant, now } = require('../server/domain.cjs')
 
 const productFields = ['id', 'name', 'brand', 'categoryId', 'image', 'price', 'oldPrice', 'msrp', 'rating', 'reviews', 'screen', 'chip', 'ram', 'storage', 'rom', 'camera', 'battery', 'charge', 'description', 'status', 'memory', 'displayCamera', 'batteryCharge', 'utilities', 'connection', 'design', 'inventoryMode']
 const variantFields = ['id', 'color', 'storage', 'price', 'oldPrice', 'image', 'status', 'warrantyMonths', 'ram']
+const demoSoldOutVariants = [{ product: 'iPhone 17 Pro Max', color: 'Xanh đậm', storage: '2TB' }]
 const pick = (value, fields) => Object.fromEntries(fields.filter(key => Object.hasOwn(value, key)).map(key => [key, value[key]]))
 
-function prepareDemoDatabase(source) {
+function prepareDemoDatabase(source, adminPassword = process.env.DEMO_ADMIN_PASSWORD) {
+  if (typeof adminPassword !== 'string' || adminPassword.length < 12) {
+    throw new Error('DEMO_ADMIN_PASSWORD cần được đặt và có ít nhất 12 ký tự')
+  }
   const { db: migrated } = migrate(source)
   const timestamp = now(), usedImeis = new Set()
-  const devices = migrated.devices.filter(device => device.status === 'available').map(device => ({
+  const soldOutKeys = new Set(migrated.products.flatMap(product => (product.variants || [])
+    .filter(variant => demoSoldOutVariants.some(rule => product.name === rule.product && variant.color === rule.color && variant.storage === rule.storage))
+    .map(variant => JSON.stringify([String(product.id), String(variant.id)]))))
+  const devices = migrated.devices.filter(device => device.status === 'available' && !soldOutKeys.has(JSON.stringify([String(device.productId), String(device.variantId)]))).map(device => ({
     id: id(),
     imei: demoImei(usedImeis),
     productId: String(device.productId),
@@ -24,8 +31,8 @@ function prepareDemoDatabase(source) {
   }))
   const db = {
     users: [
-      { id: '9999999999991', fullName: 'Demo Admin', username: 'admin', email: 'admin@demo.invalid', phone: '0000000000', address: 'Demo', password: 'Demo123!', role: 'admin', status: 'active', createdAt: timestamp },
-      { id: '9999999999992', fullName: 'Demo Customer', username: 'demo', email: 'customer@demo.invalid', phone: '0000000000', address: 'Demo', password: 'Demo123!', role: 'customer', status: 'active', createdAt: timestamp }
+      { id: '9999999999991', fullName: 'Admin', username: 'admin', email: 'admin@demo.invalid', phone: '0000000000', address: 'Demo', password: '12345678', role: 'admin', status: 'active', createdAt: timestamp },
+      { id: '9999999999992', fullName: 'Gia Hưng', username: 'hung1', email: 'customer@demo.invalid', phone: '0000000000', address: 'Demo', password: '12345678', role: 'customer', status: 'active', createdAt: timestamp }
     ],
     categories: (migrated.categories || []).map(category => pick(category, ['id', 'name', 'description'])),
     products: migrated.products.map(product => ({
