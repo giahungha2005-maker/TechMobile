@@ -13,6 +13,19 @@ const { same, requireThat, staff, admin, id, command, projectProducts } = domain
 const safeUser = user => Object.fromEntries(Object.entries(user).filter(([key]) => key !== 'password'))
 function createApp(store) {
   const app = jsonServer.create(), sessions = new Map()
+  app.use((req, res, next) => {
+    const allowedOrigins = (process.env.CORS_ORIGIN || '*').split(',').map(origin => origin.trim()).filter(Boolean)
+    const origin = req.headers.origin
+    if (allowedOrigins.includes('*')) res.setHeader('Access-Control-Allow-Origin', '*')
+    else if (origin && allowedOrigins.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin)
+      res.setHeader('Vary', 'Origin')
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS')
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization,Content-Type,Idempotency-Key')
+    if (req.method === 'OPTIONS') return res.sendStatus(204)
+    next()
+  })
   app.use(jsonServer.defaults({ logger: false }))
   app.use(jsonServer.bodyParser)
   app.use((req, res, next) => {
@@ -229,7 +242,8 @@ function createApp(store) {
   return app
 }
 if (require.main === module) {
-  const file = path.resolve(__dirname, '../db.json'), initial = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const file = process.env.DB_FILE ? path.resolve(process.env.DB_FILE) : path.resolve(__dirname, '../db.json')
+  const initial = JSON.parse(fs.readFileSync(file, 'utf8'))
   if (initial.inventoryMeta?.schemaVersion !== 2) throw new Error('Chạy npm run migrate:imei -- --apply trước khi khởi động')
   // Exclusive lock prevents a second managed process from writing the same file.
   const lock = file + '.lock'
@@ -237,6 +251,7 @@ if (require.main === module) {
   const release = () => { try { fs.unlinkSync(lock) } catch { /* Lock may already be removed during shutdown. */ } }
   process.on('exit', release)
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(0))
-  createApp(createStore(initial, file)).listen(Number(process.env.PORT || 3000), '127.0.0.1', () => console.log('TechMobile json-server: http://localhost:' + (process.env.PORT || 3000)))
+  const host = process.env.HOST || '127.0.0.1'
+  createApp(createStore(initial, file)).listen(Number(process.env.PORT || 3000), host, () => console.log('TechMobile json-server: http://' + host + ':' + (process.env.PORT || 3000)))
 }
 module.exports = { createApp }

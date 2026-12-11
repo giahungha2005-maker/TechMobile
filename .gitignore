@@ -9,4 +9,6 @@ yarn-error.log
 backups/
 db.json.tmp
 db.json.lock
+db.demo.json
+db.demo.json.lock
 browser-artifacts/
